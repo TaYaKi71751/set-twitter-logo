@@ -31,7 +31,7 @@
      const getXLogoPath = async () => {
          const placeholderSelector = '#placeholder > svg > g > path';
          const setSVG = (e) => {if(SVGText){e.outerHTML = `${SVGText}`;}};
-         if(!XLogoPath) {
+         if(!XLogoPath && document.querySelector(placeholderSelector)) {
             XLogoPath = document.querySelector(placeholderSelector).attributes.d.nodeValue;
             setSVG(document.querySelector(placeholderSelector));
              const events = Object.keys(document.__proto__.__proto__).reduce((arr, event)=> { // https://stackoverflow.com/questions/39963850/how-can-i-add-an-event-listener-for-all-events-in-javascript-without-listing-the
@@ -56,6 +56,15 @@
          const loginPageSelector = 'main > div > div > div > div > div > svg > g > path';
          const setSVG = (e) => {if(SVGText){e.outerHTML = `${SVGText}`;}};
          const setSVGSize = (e) => {['width','height'].forEach((k)=>{e.setAttribute(k,'24');})};
+         // x.com marque son logo par data-icon (pages publiques) ; dans l'en-tête, le lien aria-label="X" ; ailleurs, on le repère à son tracé.
+         // On garde la taille et la classe d'origine.
+         const xLogoSelector = ['svg[data-icon="icon-logo-x"]','a[aria-label="X"] svg','svg:has(path[d^="m21.62 21.5"])','svg:has(path[d^="M18.244 2.25"])'].join(',');
+         document.querySelectorAll(xLogoSelector).forEach((e)=>{
+             e.insertAdjacentHTML('afterend', SVGText);
+             const bird = e.nextElementSibling;
+             ['width','height','class'].forEach((k)=>{ if(e.hasAttribute(k)) bird.setAttribute(k, e.getAttribute(k)); });
+             e.remove();
+         });
          document.querySelectorAll(logo_s).forEach((e)=>{
              if(e.outerHTML != SVGText){ setSVG(e); }
          });
@@ -96,11 +105,15 @@
            
              };
      const setFavicon = async () => {
-         let favicon = document.querySelector('link[rel="shortcut icon"]');
-         if(favicon){
-             favicon.setAttribute("href", favicon.href.replace('.3.ico','.ico'));
-         } else {
-             favicon = document.createElement('link');
+         // x.com sert maintenant rel="icon" (en plus de "shortcut icon") : les corriger tous
+         const favicons = document.querySelectorAll('link[rel~="icon"]');
+         favicons.forEach((favicon)=>{
+             const href = favicon.href.replace('.3.ico','.ico');
+             if(favicon.href != href) favicon.setAttribute("href", href);
+         });
+         // document.head est null tant que la page n'est pas parsée (document_start) : on réessaiera à l'événement suivant
+         if(!favicons.length && document.head){
+             const favicon = document.createElement('link');
              favicon.rel = "shortcut icon";
              favicon.href = "https://abs.twimg.com/favicons/twitter.ico";
              document.head.append(favicon);
